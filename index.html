@@ -5,16 +5,33 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Contador de nuestro tiempo</title>
   <style>
-    :root{--bg:#fff;--fg:#111;--accent:#de5c22}
+    :root{--bg1:#fff8f6;--bg2:#fff2eb;--fg:#222;--accent:#de5c22;--muted:#6b6b6b}
     *{box-sizing:border-box}
-    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:linear-gradient(180deg,#fff,#ffeef6)}
-    .card{background:rgba(255,255,255,0.95);backdrop-filter:blur(6px);padding:28px;border-radius:18px;max-width:720px;width:94%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,0.08)}
-    h1{margin:0 0 6px;font-size:1.5rem;color:var(--fg)}
-    p.lead{margin:0 0 18px;color:#444}
-    .counter{font-weight:700;font-size:1.35rem;margin:12px 0;color:var(--fg)}
-    .big{font-size:2.4rem;color:var(--accent);letter-spacing:0.6px}
-    .meta{margin-top:10px;color:#666;font-size:0.95rem}
-    @media(min-width:640px){.card{padding:40px}}
+    html,body{height:100%}
+    body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:28px;background:radial-gradient(1200px 600px at 10% 20%, rgba(222,92,34,0.06), transparent 10%), linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--fg)}
+
+    /* fondo decorativo sutil */
+    body::before{
+      content:"";
+      position:fixed;inset:0;pointer-events:none;
+      background-image:radial-gradient(circle at 80% 10%, rgba(222,92,34,0.03) 0 10%, transparent 40%), radial-gradient(circle at 20% 90%, rgba(222,92,34,0.02) 0 8%, transparent 40%);
+      mix-blend-mode:soft-light;opacity:1;
+    }
+
+    .card{width:100%;max-width:760px;padding:36px;border-radius:20px;background:linear-gradient(180deg, rgba(255,255,255,0.96), rgba(255,250,248,0.9));box-shadow:0 18px 40px rgba(17,17,17,0.10), 0 3px 12px rgba(222,92,34,0.06);border:1px solid rgba(222,92,34,0.06);backdrop-filter:blur(8px);text-align:center}
+
+    h1{margin:0 0 6px;font-size:1.6rem;font-weight:700;letter-spacing:0.2px}
+    p.lead{margin:0 0 18px;color:var(--muted);font-size:1rem}
+
+    .counter{font-weight:700;font-size:1.15rem;margin:12px 0;color:var(--fg)}
+    .big{font-size:2.6rem;color:var(--accent);letter-spacing:0.6px;font-weight:800;margin-top:4px}
+    .meta{margin-top:12px;color:var(--muted);font-size:0.95rem}
+
+    /* detalle romántico: línea y corazón */
+    .title-wrap{position:relative;display:inline-block;padding:6px 22px}
+    .title-wrap::after{content:"¾4";position:absolute;right:-12px;top:-10px;font-size:18px;color:rgba(222,92,34,0.9);transform:rotate(-12deg);opacity:0.95}
+
+    @media(min-width:640px){.card{padding:44px}}
   </style>
 </head>
 <body>
@@ -25,12 +42,14 @@
     <div class="counter" id="ymd">— años — meses — días</div>
     <div class="big" id="hms">00:00:00</div>
     <div class="meta" id="since">Desde: —</div>
-  </div>
+
+    </div>
 
 <script>
 // ----- CONFIGURA AQUÍ LOS VALORES POR DEFECTO -----
-const defaultStart = '2025-10-10T00:00:00'; // <-- fecha y hora inicial (ISO)
-const defaultMessage = 'No se puede guardar una persona para despues o la eliges o la dejas ir y te aterrpientes el resto de tu vida'; // mensaje por defecto
+const defaultStart = '2025-10-10T00:00:00'; // <-- cambia por la fecha y hora en que empezó su relación (ISO)
+const defaultMessage = 'No se puede guardar una persona para despues o la eliges o la dejas ir y te aterrpientes el resto de tu vida'; // <-- mensaje por defecto
+const titlePrefix = '';
 // -------------------------------------------------
 
 function getParams(){
@@ -43,6 +62,7 @@ function getParams(){
 }
 
 function parseISO(s){
+  // intenta crear Date desde string ISO; si falla, devuelve null
   const d = new Date(s);
   return isNaN(d) ? null : d;
 }
@@ -53,6 +73,7 @@ function computeYMDHMS(from, to){
   let end = new Date(to.getTime());
 
   let years = end.getFullYear() - start.getFullYear();
+  // ajustar si aún no llegó al mes/día
   const tmp = new Date(start.getTime()); tmp.setFullYear(start.getFullYear() + years);
   if (tmp > end) { years--; tmp.setFullYear(start.getFullYear() + years); }
 
@@ -84,14 +105,12 @@ function startCounter(startDate, message, title){
 
   if(title) elTitle.textContent = title;
   elMessage.textContent = message;
-  // mostrar SOLO la fecha (sin hora)
   elSince.textContent = 'Desde: ' + startDate.toLocaleDateString();
 
   function tick(){
     const now = new Date();
     const d = computeYMDHMS(startDate, now);
     elYMD.textContent = `${d.years} años · ${d.months} meses · ${d.days} días`;
-    // horas va de 0 a 23; cuando pasa de 23 se suma 1 día (esto ya ocurre en la lógica)
     elHMS.textContent = `${pad(d.hours)}:${pad(d.minutes)}:${pad(d.seconds)}`;
   }
 
@@ -103,7 +122,7 @@ function startCounter(startDate, message, title){
   const p = getParams();
   const start = parseISO(p.start) || parseISO(defaultStart);
   if(!start){
-    document.getElementById('message').textContent = 'Fecha inválida. Edita defaultStart en el código.';
+    document.getElementById('message').textContent = 'Fecha inválida. Edita defaultStart en el código o añade ?start=YYYY-MM-DDTHH:MM:SS';
     return;
   }
   startCounter(start, p.message, p.title);
