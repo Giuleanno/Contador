@@ -5,17 +5,15 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Contador de nuestro tiempo</title>
   <style>
-    :root{--bg:#fff;--fg:#111;--accent:#d6336c}
+    :root{--bg:#fff;--fg:#111;--accent:#de5c22}
     *{box-sizing:border-box}
     body{font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:linear-gradient(180deg,#fff,#ffeef6)}
-    .card{background:rgba(255,255,255,0.9);backdrop-filter:blur(6px);padding:28px;border-radius:18px;max-width:720px;width:94%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,0.08)}
-    h1{margin:0 0 6px;font-size:1.5rem}
+    .card{background:rgba(255,255,255,0.95);backdrop-filter:blur(6px);padding:28px;border-radius:18px;max-width:720px;width:94%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,0.08)}
+    h1{margin:0 0 6px;font-size:1.5rem;color:var(--fg)}
     p.lead{margin:0 0 18px;color:#444}
-    .counter{font-weight:700;font-size:1.35rem;margin:12px 0}
+    .counter{font-weight:700;font-size:1.35rem;margin:12px 0;color:var(--fg)}
     .big{font-size:2.4rem;color:var(--accent);letter-spacing:0.6px}
-    .meta{margin-top:10px;color:#666;font-size:0.9rem}
-    .small{font-size:0.9rem;color:#555}
-    footer{margin-top:18px;font-size:0.85rem;color:#888}
+    .meta{margin-top:10px;color:#666;font-size:0.95rem}
     @media(min-width:640px){.card{padding:40px}}
   </style>
 </head>
@@ -27,18 +25,12 @@
     <div class="counter" id="ymd">— años — meses — días</div>
     <div class="big" id="hms">00:00:00</div>
     <div class="meta" id="since">Desde: —</div>
-
-    <div class="small" style="margin-top:14px">Puedes personalizar la fecha y el mensaje editando este archivo o añadiendo parámetros a la URL:</div>
-    <div class="small" style="margin-top:6px;word-break:break-all">Parámetros soportados: <code>?start=YYYY-MM-DDTHH:MM:SS</code> <code>&amp;message=Tu%20mensaje%20aqui</code></div>
-
-    <footer>Pro tip: comparte la URL y genera un QR con la URL completa.</footer>
   </div>
 
 <script>
 // ----- CONFIGURA AQUÍ LOS VALORES POR DEFECTO -----
-const defaultStart = '2025-10-10T00:00:00'; // <-- cambia por la fecha y hora en que empezó su relación (ISO)
-const defaultMessage = 'No se puede guardar una persona para despues o la eliges o la dejas ir y te aterrpientes el resto de tu vida'; // <-- mensaje por defecto
-const titlePrefix = '';
+const defaultStart = '2025-10-10T00:00:00'; // <-- fecha y hora inicial (ISO)
+const defaultMessage = 'No se puede guardar una persona para despues o la eliges o la dejas ir y te aterrpientes el resto de tu vida'; // mensaje por defecto
 // -------------------------------------------------
 
 function getParams(){
@@ -51,7 +43,6 @@ function getParams(){
 }
 
 function parseISO(s){
-  // intenta crear Date desde string ISO; si falla, devuelve null
   const d = new Date(s);
   return isNaN(d) ? null : d;
 }
@@ -62,7 +53,6 @@ function computeYMDHMS(from, to){
   let end = new Date(to.getTime());
 
   let years = end.getFullYear() - start.getFullYear();
-  // ajustar si aún no llegó al mes/día
   const tmp = new Date(start.getTime()); tmp.setFullYear(start.getFullYear() + years);
   if (tmp > end) { years--; tmp.setFullYear(start.getFullYear() + years); }
 
@@ -94,12 +84,14 @@ function startCounter(startDate, message, title){
 
   if(title) elTitle.textContent = title;
   elMessage.textContent = message;
-  elSince.textContent = 'Desde: ' + startDate.toLocaleString();
+  // mostrar SOLO la fecha (sin hora)
+  elSince.textContent = 'Desde: ' + startDate.toLocaleDateString();
 
   function tick(){
     const now = new Date();
     const d = computeYMDHMS(startDate, now);
     elYMD.textContent = `${d.years} años · ${d.months} meses · ${d.days} días`;
+    // horas va de 0 a 23; cuando pasa de 23 se suma 1 día (esto ya ocurre en la lógica)
     elHMS.textContent = `${pad(d.hours)}:${pad(d.minutes)}:${pad(d.seconds)}`;
   }
 
@@ -111,7 +103,7 @@ function startCounter(startDate, message, title){
   const p = getParams();
   const start = parseISO(p.start) || parseISO(defaultStart);
   if(!start){
-    document.getElementById('message').textContent = 'Fecha inválida. Edita defaultStart en el código o añade ?start=YYYY-MM-DDTHH:MM:SS';
+    document.getElementById('message').textContent = 'Fecha inválida. Edita defaultStart en el código.';
     return;
   }
   startCounter(start, p.message, p.title);
