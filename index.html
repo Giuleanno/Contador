@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Contador de nuestro tiempo</title>
+  <style>
+    :root{--bg:#fff;--fg:#111;--accent:#d6336c}
+    *{box-sizing:border-box}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:linear-gradient(180deg,#fff,#ffeef6)}
+    .card{background:rgba(255,255,255,0.9);backdrop-filter:blur(6px);padding:28px;border-radius:18px;max-width:720px;width:94%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,0.08)}
+    h1{margin:0 0 6px;font-size:1.5rem}
+    p.lead{margin:0 0 18px;color:#444}
+    .counter{font-weight:700;font-size:1.35rem;margin:12px 0}
+    .big{font-size:2.4rem;color:var(--accent);letter-spacing:0.6px}
+    .meta{margin-top:10px;color:#666;font-size:0.9rem}
+    .small{font-size:0.9rem;color:#555}
+    footer{margin-top:18px;font-size:0.85rem;color:#888}
+    @media(min-width:640px){.card{padding:40px}}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 id="title">Nuestro tiempo juntos</h1>
+    <p class="lead" id="message">Un contenedor bonito para recordar cuánto llevamos.</p>
+
+    <div class="counter" id="ymd">— años — meses — días</div>
+    <div class="big" id="hms">00:00:00</div>
+    <div class="meta" id="since">Desde: —</div>
+
+    <div class="small" style="margin-top:14px">Puedes personalizar la fecha y el mensaje editando este archivo o añadiendo parámetros a la URL:</div>
+    <div class="small" style="margin-top:6px;word-break:break-all">Parámetros soportados: <code>?start=YYYY-MM-DDTHH:MM:SS</code> <code>&amp;message=Tu%20mensaje%20aqui</code></div>
+
+    <footer>Pro tip: comparte la URL y genera un QR con la URL completa.</footer>
+  </div>
+
+<script>
+// ----- CONFIGURA AQUÍ LOS VALORES POR DEFECTO -----
+const defaultStart = '2025-10-10T00:00:00'; // <-- cambia por la fecha y hora en que empezó su relación (ISO)
+const defaultMessage = 'No se puede guardar una persona para despues o la eliges o la dejas ir y te aterrpientes el resto de tu vida'; // <-- mensaje por defecto
+const titlePrefix = '';
+// -------------------------------------------------
+
+function getParams(){
+  const p = new URLSearchParams(location.search);
+  return {
+    start: p.get('start') || defaultStart,
+    message: p.get('message') ? decodeURIComponent(p.get('message')) : defaultMessage,
+    title: p.get('title') ? decodeURIComponent(p.get('title')) : ''
+  }
+}
+
+function parseISO(s){
+  // intenta crear Date desde string ISO; si falla, devuelve null
+  const d = new Date(s);
+  return isNaN(d) ? null : d;
+}
+
+function computeYMDHMS(from, to){
+  // calcula años, meses, días, horas, minutos, segundos entre dos fechas
+  let start = new Date(from.getTime());
+  let end = new Date(to.getTime());
+
+  let years = end.getFullYear() - start.getFullYear();
+  // ajustar si aún no llegó al mes/día
+  const tmp = new Date(start.getTime()); tmp.setFullYear(start.getFullYear() + years);
+  if (tmp > end) { years--; tmp.setFullYear(start.getFullYear() + years); }
+
+  let months = end.getMonth() - tmp.getMonth();
+  if (months < 0) { months += 12; years--; tmp.setFullYear(tmp.getFullYear() - 1); }
+  tmp.setMonth(tmp.getMonth() + months);
+  if (tmp > end) { months--; tmp.setMonth(tmp.getMonth() -1); }
+
+  // ahora días/hms restando meses y años
+  const diffMs = end - tmp;
+  let remaining = Math.floor(diffMs / 1000);
+  const days = Math.floor(remaining / (24*3600));
+  remaining -= days * 24*3600;
+  const hours = Math.floor(remaining / 3600); remaining -= hours * 3600;
+  const minutes = Math.floor(remaining / 60); remaining -= minutes*60;
+  const seconds = remaining;
+
+  return { years, months, days, hours, minutes, seconds };
+}
+
+function pad(n){return String(n).padStart(2,'0')}
+
+function startCounter(startDate, message, title){
+  const elYMD = document.getElementById('ymd');
+  const elHMS = document.getElementById('hms');
+  const elSince = document.getElementById('since');
+  const elMessage = document.getElementById('message');
+  const elTitle = document.getElementById('title');
+
+  if(title) elTitle.textContent = title;
+  elMessage.textContent = message;
+  elSince.textContent = 'Desde: ' + startDate.toLocaleString();
+
+  function tick(){
+    const now = new Date();
+    const d = computeYMDHMS(startDate, now);
+    elYMD.textContent = `${d.years} años · ${d.months} meses · ${d.days} días`;
+    elHMS.textContent = `${pad(d.hours)}:${pad(d.minutes)}:${pad(d.seconds)}`;
+  }
+
+  tick();
+  setInterval(tick, 1000);
+}
+
+(function init(){
+  const p = getParams();
+  const start = parseISO(p.start) || parseISO(defaultStart);
+  if(!start){
+    document.getElementById('message').textContent = 'Fecha inválida. Edita defaultStart en el código o añade ?start=YYYY-MM-DDTHH:MM:SS';
+    return;
+  }
+  startCounter(start, p.message, p.title);
+})();
+</script>
+</body>
+</html>
